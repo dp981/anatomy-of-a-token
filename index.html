@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anatomy of a Token</title>
+<style>
+  :root{
+    --bg:#080b14;
+    --panel:rgba(20,27,46,0.6);
+    --line:rgba(120,140,190,0.18);
+    --txt:#e8edf7;
+    --muted:#93a0bd;
+    --dim:#5e6b8a;
+    --cyan:#38bdf8;
+    --violet:#a78bfa;
+    --pink:#f472b6;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --grad:linear-gradient(120deg,#38bdf8,#a78bfa 55%,#f472b6);
+    --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono","Menlo","Consolas",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:
+      radial-gradient(1100px 700px at 12% -8%,rgba(56,189,248,0.10),transparent 60%),
+      radial-gradient(1000px 800px at 100% 0%,rgba(167,139,250,0.12),transparent 55%),
+      radial-gradient(900px 700px at 50% 120%,rgba(244,114,182,0.07),transparent 60%),
+      var(--bg);
+    color:var(--txt);font-family:var(--sans);line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .poster{max-width:1180px;margin:0 auto;padding:34px 22px 26px}
+
+  /* ---------- title block ---------- */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap;
+    padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .head .ttl .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan)}
+  .head h1{font-size:clamp(26px,4vw,40px);line-height:1.04;margin:6px 0 4px;font-weight:800;letter-spacing:-.5px}
+  .head h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .head .one{color:var(--muted);font-size:14px;max-width:560px}
+
+  /* ---------- blocks ---------- */
+  .block{margin-top:22px}
+  .cap{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .cap .n{font-family:var(--mono);color:var(--cyan);font-size:12px}
+  .cap h2{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px}
+  .cap .hint{color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+
+  /* ---------- pipeline ---------- */
+  .pipe-shell{position:relative;border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,rgba(18,26,48,.55),rgba(12,17,32,.35));padding:22px 18px 18px;overflow:hidden}
+  .pipe-track{position:absolute;left:30px;right:30px;top:48px;height:3px;
+    background:linear-gradient(90deg,rgba(56,189,248,.25),rgba(167,139,250,.25),rgba(244,114,182,.25));border-radius:3px}
+  .pulse{position:absolute;top:44px;left:0;width:11px;height:11px;border-radius:50%;
+    background:#fff;box-shadow:0 0 14px 4px var(--cyan);animation:flow 6s linear infinite}
+  @keyframes flow{0%{left:30px;opacity:0}6%{opacity:1}94%{opacity:1}100%{left:calc(100% - 30px);opacity:0}}
+  .stages{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:7px;z-index:2}
+  .stage{appearance:none;border:1px solid var(--line);background:rgba(12,17,32,.85);color:var(--txt);
+    border-radius:12px;padding:12px 6px 10px;cursor:pointer;transition:.2s;text-align:center;font-family:inherit}
+  .stage:hover{border-color:var(--cyan);transform:translateY(-3px)}
+  .stage.active{border-color:transparent;background:linear-gradient(180deg,rgba(56,189,248,.18),rgba(167,139,250,.14));box-shadow:0 0 0 1.5px var(--violet),0 12px 30px -12px rgba(167,139,250,.8)}
+  .stage .ico{font-size:20px;line-height:1}
+  .stage .nm{font-size:11.5px;font-weight:650;margin-top:6px}
+
+  .detail{margin-top:14px;display:grid;grid-template-columns:1.15fr 1fr;gap:18px;
+    border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;min-height:200px}
+  .detail h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:9px}
+  .detail h3 .pill{font-family:var(--mono);font-size:10.5px;color:var(--bg);background:var(--cyan);padding:3px 7px;border-radius:6px;font-weight:700}
+  .detail p{color:var(--muted);font-size:13.5px;margin:6px 0}
+  .detail .key{color:var(--txt);font-weight:600}
+  .formula{font-family:var(--mono);font-size:12.5px;background:rgba(8,11,20,.6);border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;color:var(--cyan);margin-top:8px;overflow-x:auto}
+  .vis{display:flex;align-items:center;justify-content:center;border-radius:11px;
+    background:rgba(8,11,20,.45);border:1px solid var(--line);min-height:190px;padding:12px}
+  .vis svg{width:100%;height:auto;max-height:240px}
+
+  /* ---------- module grid ---------- */
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+  .card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px}
+  textarea,input[type=text]{width:100%;background:rgba(8,11,20,.6);border:1px solid var(--line);border-radius:9px;
+    color:var(--txt);font-family:var(--mono);font-size:13.5px;padding:10px;resize:vertical}
+  textarea:focus,input:focus{outline:none;border-color:var(--cyan)}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(120,140,190,.08);color:var(--txt);
+    font-family:var(--mono);font-size:12px;padding:7px 11px;border-radius:8px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:var(--cyan);color:#fff}
+  .btn.primary{background:var(--grad);border:none;color:#0a0e1a;font-weight:700}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .samples{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .samples .btn{font-size:11px;padding:5px 9px}
+
+  /* tokenizer */
+  .tokbox{margin-top:12px;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start;min-height:46px}
+  .tok{position:relative;font-family:var(--mono);font-size:13px;padding:7px 8px 16px;border-radius:7px;
+    border:1px solid var(--line);background:rgba(56,189,248,.08);white-space:pre;transition:.15s;cursor:default}
+  .tok:hover{transform:translateY(-2px);border-color:var(--cyan);background:rgba(56,189,248,.16)}
+  .tok .id{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:8.5px;color:var(--muted)}
+  .tok .sp{color:var(--violet);opacity:.55}
+  .tokstats{margin-top:11px;font-family:var(--mono);font-size:11.5px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+  .tokstats b{color:var(--cyan)}
+
+  /* attention */
+  .attn-wrap{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+  .attn-grid{display:inline-grid;gap:3px}
+  .acell{width:100%;aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:9.5px;color:rgba(255,255,255,0);transition:.15s;cursor:default}
+  .acell:hover{outline:2px solid #fff;color:rgba(255,255,255,.85)}
+  .alab{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:pre}
+  .alab.col{writing-mode:vertical-rl}
+  .attn-note{margin-top:11px;font-size:12.5px;color:var(--muted);min-height:34px}
+  .attn-note span{color:var(--amber)}
+
+  /* sampling */
+  .slider-row{display:grid;grid-template-columns:104px 1fr 52px;align-items:center;gap:10px;margin-bottom:9px}
+  .slider-row label{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .slider-row output{font-family:var(--mono);font-size:12px;color:var(--cyan);text-align:right}
+  input[type=range]{width:100%;accent-color:var(--violet);height:4px}
+  .bars{margin-top:4px;display:flex;flex-direction:column;gap:5px}
+  .bar-row{display:grid;grid-template-columns:96px 1fr 50px;align-items:center;gap:9px;font-family:var(--mono);font-size:12px}
+  .bar-row .lbl{color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-track{height:15px;background:rgba(8,11,20,.6);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .bar-fill{height:100%;border-radius:5px;background:var(--grad);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+  .bar-row.muted .bar-fill{background:rgba(120,140,190,.25)}
+  .bar-row.muted .lbl{color:var(--dim)}
+  .bar-row .pct{text-align:right;color:var(--muted)}
+  .gen-out{margin-top:12px;font-size:13px;color:var(--muted);font-family:var(--mono)}
+  .gen-out b{color:var(--green);font-size:16px}
+  .ticker{margin-top:9px;font-family:var(--mono);font-size:13.5px;background:rgba(8,11,20,.5);border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;min-height:40px}
+  .ticker .seed{color:var(--muted)}
+  .ticker .new{color:var(--green);font-weight:700}
+
+  /* footer */
+  .foot{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+  .foot b{color:var(--muted);font-weight:600}
+
+  @media(max-width:860px){
+    .stages{grid-template-columns:repeat(4,1fr);row-gap:12px}
+    .pipe-track,.pulse{display:none}
+    .detail,.row{grid-template-columns:1fr}
+    .legend{justify-content:flex-start;max-width:none}
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- title -->
+  <div class="head">
+    <div class="ttl">
+      <div class="eyebrow">Interactive Infographic</div>
+      <h1>Anatomy of a Token — <span class="g">how an LLM predicts the next word</span></h1>
+      <div class="one">A prompt becomes numbers, numbers attend across layers, and one token is sampled. Every panel below is live.</div>
+    </div>
+  </div>
+
+  <!-- pipeline -->
+  <div class="block">
+    <div class="cap"><span class="n">01</span><h2>The pipeline, end to end</h2><span class="hint">click a stage to cut it open ↓</span></div>
+    <div class="pipe-shell">
+      <div class="pipe-track"></div><div class="pulse"></div>
+      <div class="stages" id="stages"></div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+
+  <!-- tokenizer + attention -->
+  <div class="row">
+    <div class="card">
+      <div class="cap"><span class="n">02</span><h2>Tokenizer</h2><span class="hint">type anything</span></div>
+      <textarea id="tokin" rows="2">The capital of France is</textarea>
+      <div class="samples" id="toksamples"></div>
+      <div class="tokbox" id="tokbox"></div>
+      <div class="tokstats" id="tokstats"></div>
+    </div>
+
+    <div class="card">
+      <div class="cap"><span class="n">03</span><h2>Attention</h2><span class="hint">hover a cell</span></div>
+      <div class="attn-wrap">
+        <div></div>
+        <div class="alab-row" id="attnColLabels" style="display:grid;gap:3px"></div>
+        <div id="attnRowLabels" style="display:grid;gap:3px"></div>
+        <div class="attn-grid" id="attnGrid"></div>
+      </div>
+      <div class="attn-note" id="attnNote"></div>
+    </div>
+  </div>
+
+  <!-- sampling -->
+  <div class="block">
+    <div class="cap"><span class="n">04</span><h2>Sampling the next token</h2><span class="hint">softmax · top-k · top-p — recomputed live</span></div>
+    <div class="row" style="margin-top:0">
+      <div class="card">
+        <div class="slider-row"><label for="temp">temperature</label><input type="range" id="temp" min="0.1" max="2" step="0.05" value="0.8"><output id="tempv">0.80</output></div>
+        <div class="slider-row"><label for="topk">top-k</label><input type="range" id="topk" min="1" max="10" step="1" value="10"><output id="topkv">10</output></div>
+        <div class="slider-row"><label for="topp">top-p</label><input type="range" id="topp" min="0.1" max="1" step="0.01" value="1.00"><output id="toppv">1.00</output></div>
+        <div style="margin-top:12px;display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn primary" id="genBtn">▶ Generate</button>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+        <div class="ticker" id="ticker"><span class="seed">The capital of France is</span></div>
+        <div class="gen-out" id="genOut">Sampled token appears here.</div>
+      </div>
+      <div class="card">
+        <div class="bars" id="bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div><b>Sources:</b> Vaswani et al. 2017 · Holtzman et al. 2020 (nucleus sampling) · Sennrich et al. 2016 (BPE)</div>
+    <div>Illustrative model — token IDs, attention weights &amp; logits are simplified to teach the mechanism.</div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. PIPELINE — clickable cutaway stages
+   ============================================================ */
+const STAGES = [
+  {ico:"⌨️", nm:"Prompt", pill:"text",
+   h:"Raw prompt", body:`Everything starts as a <span class="key">string</span> of characters — "The capital of France is". The model has no innate notion of words or France; only patterns absorbed in training.`,
+   formula:`x = "The capital of France is"`, vis:"prompt"},
+  {ico:"✂️", nm:"Tokenize", pill:"int[]",
+   h:"Tokenization", body:`The string is split into <span class="key">tokens</span> from a fixed vocabulary, each mapped to an integer ID. Sub-word tokens cover any text with ~50k symbols.`,
+   formula:`tokens → [464, 3139, 286, 4881, 318]`, vis:"tokenize"},
+  {ico:"🧭", nm:"Embed", pill:"vectors",
+   h:"Embedding + position", body:`Each token ID indexes a learned <span class="key">embedding vector</span>. A <span class="key">positional</span> signal is added so word order matters — "dog bites man" ≠ "man bites dog".`,
+   formula:`h⁰ = Embed(token) + Pos(i)   ∈ ℝ^d`, vis:"embed"},
+  {ico:"🔬", nm:"Transformer ×N", pill:"layers",
+   h:"Transformer blocks", body:`Dozens of identical blocks refine a shared <span class="key">residual stream</span> with <span class="key">self-attention</span> (tokens exchange info) then a <span class="key">feed-forward network</span>, each wrapped in LayerNorm + residual.`,
+   formula:`h = h + Attn(LN(h));  h = h + FFN(LN(h))`, vis:"block"},
+  {ico:"📊", nm:"Logits", pill:"ℝ^V",
+   h:"Unembedding → logits", body:`The final hidden state is projected back to vocabulary size, giving one raw <span class="key">logit</span> per possible next token — every word's "vote".`,
+   formula:`logits = h · Wᵀ   ∈ ℝ^V   (V ≈ 50,257)`, vis:"logits"},
+  {ico:"🎲", nm:"Sample", pill:"softmax",
+   h:"Softmax + sampling", body:`Logits become probabilities via <span class="key">softmax</span> (scaled by temperature). top-k / top-p prune the tail, then one token is drawn. Lower T → safer; higher → more surprising.`,
+   formula:`pᵢ = exp(zᵢ/T) / Σⱼ exp(zⱼ/T)`, vis:"sample"},
+  {ico:"➡️", nm:"Next token", pill:"loop",
+   h:"Append &amp; repeat", body:`The chosen token ("Paris") is appended and the <span class="key">whole pipeline runs again</span>. This autoregressive loop, one token at a time, writes whole paragraphs.`,
+   formula:`x ← x + token;   goto Tokenize`, vis:"loop"},
+];
+
+function stageVis(kind){
+  const c="#38bdf8", v="#a78bfa", p="#f472b6", g="#34d399", muted="#5e6b8a";
+  switch(kind){
+    case "prompt": return `<svg viewBox="0 0 260 150"><text x="20" y="80" fill="${c}" font-family="monospace" font-size="15">"The capital</text><text x="20" y="104" fill="${c}" font-family="monospace" font-size="15"> of France is"</text></svg>`;
+    case "tokenize": return `<svg viewBox="0 0 280 150">${["The"," cap"," ital"," of"," France"," is"].map((t,i)=>`<g><rect x="${10+i*44}" y="55" width="40" height="40" rx="7" fill="rgba(56,189,248,.15)" stroke="${c}"/><text x="${30+i*44}" y="80" fill="#e8edf7" font-family="monospace" font-size="9" text-anchor="middle">${t.trim()}</text></g>`).join("")}<text x="140" y="125" fill="${muted}" font-family="monospace" font-size="11" text-anchor="middle">6 tokens</text></svg>`;
+    case "embed": return `<svg viewBox="0 0 280 160">${[0,1,2,3,4].map(col=>`<g>${[0,1,2,3,4,5].map(r=>{const op=(Math.sin(col*1.7+r*0.9)+1)/2*0.8+0.1;return `<rect x="${30+col*46}" y="${20+r*20}" width="40" height="16" rx="3" fill="${v}" opacity="${op.toFixed(2)}"/>`}).join("")}</g>`).join("")}<text x="140" y="152" fill="${muted}" font-family="monospace" font-size="10" text-anchor="middle">5 tokens × d-dim vectors</text></svg>`;
+    case "block": return blockSVG();
+    case "logits": return `<svg viewBox="0 0 280 160">${[60,30,26,22,18,40,14,12].map((hh,i)=>`<rect x="${18+i*32}" y="${130-hh}" width="22" height="${hh}" rx="3" fill="${i===0?c:'rgba(120,140,190,.35)'}"/>`).join("")}<line x1="10" y1="130" x2="270" y2="130" stroke="${muted}" stroke-width="1"/><text x="140" y="150" fill="${muted}" font-family="monospace" font-size="10" text-anchor="middle">one score per vocabulary token</text></svg>`;
+    case "sample": return `<svg viewBox="0 0 280 160"><path d="M20 120 Q90 120 110 60 Q130 0 150 60 Q170 120 260 120" fill="none" stroke="${p}" stroke-width="2.5"/><circle cx="130" cy="34" r="6" fill="#fff"/><text x="130" y="22" fill="${g}" font-family="monospace" font-size="12" text-anchor="middle"> Paris</text><line x1="20" y1="120" x2="260" y2="120" stroke="${muted}"/></svg>`;
+    case "loop": return `<svg viewBox="0 0 280 160"><rect x="40" y="60" width="80" height="40" rx="8" fill="rgba(52,211,153,.12)" stroke="${g}"/><text x="80" y="85" fill="#e8edf7" font-family="monospace" font-size="11" text-anchor="middle">Paris</text><path d="M120 80 H200" stroke="${c}" stroke-width="2" marker-end="url(#ar)"/><path d="M200 80 q40 0 40 -30 v-10 q0 -30 -40 -30 H80 q-40 0 -40 30 V60" fill="none" stroke="${v}" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar)"/><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="${v}"/></marker></defs><text x="200" y="135" fill="${muted}" font-family="monospace" font-size="10" text-anchor="middle">append → loop</text></svg>`;
+  }
+  return "";
+}
+function blockSVG(){
+  const c="#38bdf8", v="#a78bfa", g="#34d399", muted="#7e8db0";
+  // Layout: main flow column at x=155 (box center), residual bypass at x=44
+  // Boxes span x=85..225 (w=140). Flow top-to-bottom with bypass arcs.
+  return `<svg viewBox="0 0 270 300">
+    <defs>
+      <marker id="ag" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="${g}"/></marker>
+      <marker id="ac" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="${c}"/></marker>
+      <marker id="av" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" fill="${v}"/></marker>
+    </defs>
+
+    <!-- block boundary -->
+    <rect x="28" y="26" width="214" height="238" rx="12" fill="none" stroke="${muted}" stroke-dasharray="5 4" opacity=".45"/>
+    <text x="242" y="37" fill="${muted}" font-family="monospace" font-size="10">×N</text>
+
+    <!-- h_in -->
+    <text x="155" y="14" fill="${g}" font-family="monospace" font-size="11" text-anchor="middle" font-weight="600">h_in</text>
+    <line x1="155" y1="17" x2="155" y2="31" stroke="${g}" stroke-width="2" marker-end="url(#ag)"/>
+
+    <!-- fork 1: branch left to residual bypass -->
+    <line x1="155" y1="34" x2="44" y2="34" stroke="${g}" stroke-width="1.8"/>
+    <line x1="44" y1="34" x2="44" y2="148" stroke="${g}" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>
+    <text x="28" y="95" fill="${g}" font-family="monospace" font-size="8.5" opacity=".7" transform="rotate(-90 28 95)">residual</text>
+
+    <!-- Self-Attention box -->
+    <rect x="85" y="34" width="140" height="52" rx="9" fill="rgba(56,189,248,.13)" stroke="${c}" stroke-width="1.2"/>
+    <text x="155" y="57" fill="#e8edf7" font-family="monospace" font-size="11.5" text-anchor="middle" font-weight="600">Self-Attention</text>
+    <text x="155" y="72" fill="${muted}" font-family="monospace" font-size="9" text-anchor="middle">LayerNorm before</text>
+
+    <!-- arrow: attn box → add1 -->
+    <line x1="155" y1="86" x2="155" y2="102" stroke="${c}" stroke-width="1.8" marker-end="url(#ac)"/>
+
+    <!-- add1 circle -->
+    <circle cx="155" cy="114" r="11" fill="rgba(8,11,20,.9)" stroke="${c}" stroke-width="1.5"/>
+    <text x="155" y="119" fill="${c}" font-size="15" text-anchor="middle" font-weight="700">+</text>
+
+    <!-- residual bypass → add1 -->
+    <line x1="44" y1="114" x2="143" y2="114" stroke="${g}" stroke-width="1.8" marker-end="url(#ag)"/>
+
+    <!-- add1 → fork 2 -->
+    <line x1="155" y1="125" x2="155" y2="137" stroke="${g}" stroke-width="2" marker-end="url(#ag)"/>
+
+    <!-- fork 2: branch left to second residual bypass -->
+    <line x1="155" y1="140" x2="44" y2="140" stroke="${g}" stroke-width="1.8"/>
+    <line x1="44" y1="140" x2="44" y2="248" stroke="${g}" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>
+
+    <!-- Feed-Forward box -->
+    <rect x="85" y="140" width="140" height="52" rx="9" fill="rgba(167,139,250,.15)" stroke="${v}" stroke-width="1.2"/>
+    <text x="155" y="163" fill="#e8edf7" font-family="monospace" font-size="11.5" text-anchor="middle" font-weight="600">Feed-Forward</text>
+    <text x="155" y="178" fill="${muted}" font-family="monospace" font-size="9" text-anchor="middle">LayerNorm before</text>
+
+    <!-- arrow: ffn box → add2 -->
+    <line x1="155" y1="192" x2="155" y2="208" stroke="${v}" stroke-width="1.8" marker-end="url(#av)"/>
+
+    <!-- add2 circle -->
+    <circle cx="155" cy="220" r="11" fill="rgba(8,11,20,.9)" stroke="${v}" stroke-width="1.5"/>
+    <text x="155" y="225" fill="${v}" font-size="15" text-anchor="middle" font-weight="700">+</text>
+
+    <!-- residual bypass → add2 -->
+    <line x1="44" y1="220" x2="143" y2="220" stroke="${g}" stroke-width="1.8" marker-end="url(#ag)"/>
+
+    <!-- add2 → h_out -->
+    <line x1="155" y1="231" x2="155" y2="249" stroke="${g}" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="155" y="261" fill="${g}" font-family="monospace" font-size="11" text-anchor="middle" font-weight="600">h_out</text>
+  </svg>`;
+}
+
+const stagesEl=document.getElementById("stages");
+const detailEl=document.getElementById("detail");
+STAGES.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.className="stage"+(i===3?" active":"");
+  b.innerHTML=`<div class="ico">${s.ico}</div><div class="nm">${s.nm}</div>`;
+  b.addEventListener("click",()=>selectStage(i));
+  stagesEl.appendChild(b);
+});
+function selectStage(i){
+  [...stagesEl.children].forEach((c,j)=>c.classList.toggle("active",j===i));
+  const s=STAGES[i];
+  detailEl.innerHTML=`
+    <div>
+      <h3><span class="pill">${s.pill}</span>${s.h}</h3>
+      <p>${s.body}</p>
+      <div class="formula">${s.formula}</div>
+    </div>
+    <div class="vis">${stageVis(s.vis)}</div>`;
+}
+selectStage(3);
+
+/* ============================================================
+   2. TOKENIZER — illustrative BPE-style
+   ============================================================ */
+function tokenId(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return Math.abs(h)%50257;}
+function tokenize(text){
+  const out=[];
+  const chunks=text.match(/\s*\S+|\s+/g)||[];
+  chunks.forEach(ch=>{
+    const lead=ch.match(/^\s*/)[0];
+    const word=ch.slice(lead.length);
+    if(word.length===0){out.push(lead);return;}
+    if(word.length<=7){out.push(lead+word);return;}
+    let first=true;
+    for(let i=0;i<word.length;i+=4){
+      const piece=word.slice(i,i+4);
+      out.push(first?lead+piece:piece);
+      first=false;
+    }
+  });
+  return out;
+}
+const tokin=document.getElementById("tokin");
+const tokbox=document.getElementById("tokbox");
+const tokstats=document.getElementById("tokstats");
+function renderTokens(){
+  const text=tokin.value;
+  const toks=tokenize(text);
+  tokbox.innerHTML=toks.map(t=>{
+    const disp=t.replace(/ /g,'<span class="sp">·</span>');
+    return `<div class="tok">${disp||'∅'}<span class="id">${tokenId(t)}</span></div>`;
+  }).join("");
+  const chars=text.length;
+  const ratio=toks.length?(chars/toks.length).toFixed(2):"0";
+  tokstats.innerHTML=`<div><b>${toks.length}</b> tokens</div><div><b>${chars}</b> chars</div><div><b>${ratio}</b> chars/token</div><div>· = leading space</div>`;
+}
+const TOK_SAMPLES=["The capital of France is","def fibonacci(n):","Antidisestablishmentarianism 🎉","2 + 2 = 4, obviously."];
+const toksamplesEl=document.getElementById("toksamples");
+TOK_SAMPLES.forEach(s=>{
+  const b=document.createElement("button");b.className="btn";b.textContent=s.length>20?s.slice(0,20)+"…":s;
+  b.addEventListener("click",()=>{tokin.value=s;renderTokens();});
+  toksamplesEl.appendChild(b);
+});
+tokin.addEventListener("input",renderTokens);
+renderTokens();
+
+/* ============================================================
+   3. ATTENTION heatmap
+   ============================================================ */
+const ATOKENS=["The","capital","of","France","is"];
+const ATTN=[
+  [1.00,0,0,0,0],
+  [0.40,0.60,0,0,0],
+  [0.20,0.30,0.50,0,0],
+  [0.15,0.45,0.10,0.30,0],
+  [0.10,0.35,0.05,0.45,0.05],
+];
+const grid=document.getElementById("attnGrid");
+const note=document.getElementById("attnNote");
+const colLabels=document.getElementById("attnColLabels");
+const rowLabels=document.getElementById("attnRowLabels");
+const N=ATOKENS.length;
+grid.style.gridTemplateColumns=`repeat(${N},30px)`;
+colLabels.style.gridTemplateColumns=`repeat(${N},30px)`;
+colLabels.innerHTML=ATOKENS.map(t=>`<div class="alab col">${t}</div>`).join("");
+rowLabels.style.gridTemplateRows=`repeat(${N},30px)`;
+rowLabels.innerHTML=ATOKENS.map(t=>`<div class="alab" style="height:30px;display:flex;align-items:center;justify-content:flex-end">${t}</div>`).join("");
+let html="";
+for(let r=0;r<N;r++){
+  for(let cI=0;cI<N;cI++){
+    const w=ATTN[r][cI];
+    const masked=cI>r;
+    const bg=masked?"rgba(94,107,138,.10)":`rgba(56,189,248,${0.08+w*0.92})`;
+    const label=masked?`"${ATOKENS[r]}" cannot attend to future token "${ATOKENS[cI]}" (causal mask)`:
+      `"${ATOKENS[r]}" → "${ATOKENS[cI]}" : ${(w*100).toFixed(0)}% of attention`;
+    html+=`<div class="acell" data-note='${label}' style="background:${bg}">${masked?'':(w>0?w.toFixed(2):'')}</div>`;
+  }
+}
+grid.innerHTML=html;
+const ATTN_DEFAULT='Hover a cell. Notice "is" leans on "France" and "capital" — the context needed to predict "Paris".';
+grid.addEventListener("mouseover",e=>{
+  const cell=e.target.closest(".acell");if(!cell)return;
+  note.innerHTML=cell.dataset.note.replace(/("[^"]+")/g,'<span>$1</span>');
+});
+grid.addEventListener("mouseleave",()=>note.innerHTML=ATTN_DEFAULT);
+note.innerHTML=ATTN_DEFAULT;
+
+/* ============================================================
+   4. SAMPLING playground — real softmax/top-k/top-p math
+   ============================================================ */
+const CANDS=[
+  {t:"Paris",   z:8.5},
+  {t:"the",     z:5.2},
+  {t:"a",       z:4.8},
+  {t:"located", z:4.5},
+  {t:"home",    z:4.2},
+  {t:"known",   z:3.9},
+  {t:"one",     z:3.5},
+  {t:"famous",  z:3.0},
+  {t:"France",  z:2.6},
+  {t:"surrounded",z:2.3},
+];
+const tempEl=document.getElementById("temp"), topkEl=document.getElementById("topk"), toppEl=document.getElementById("topp");
+const tempv=document.getElementById("tempv"), topkv=document.getElementById("topkv"), toppv=document.getElementById("toppv");
+const barsEl=document.getElementById("bars");
+const genBtn=document.getElementById("genBtn"), resetBtn=document.getElementById("resetBtn");
+const genOut=document.getElementById("genOut"), ticker=document.getElementById("ticker");
+
+function computeDist(){
+  const T=parseFloat(tempEl.value), k=parseInt(topkEl.value), p=parseFloat(toppEl.value);
+  const scaled=CANDS.map(c=>c.z/T);
+  const m=Math.max(...scaled);
+  const exps=scaled.map(z=>Math.exp(z-m));
+  const sum=exps.reduce((a,b)=>a+b,0);
+  let probs=exps.map(e=>e/sum);
+  const order=probs.map((pr,i)=>({i,pr})).sort((a,b)=>b.pr-a.pr);
+  const keep=new Set();
+  order.slice(0,k).forEach(o=>keep.add(o.i));
+  let cum=0; const nucleus=new Set();
+  for(const o of order){ if(keep.has(o.i)){ cum+=o.pr; nucleus.add(o.i);} if(cum>=p) break; }
+  const finalKeep=new Set([...keep].filter(i=>nucleus.has(i)));
+  if(finalKeep.size===0) finalKeep.add(order[0].i);
+  let kSum=0; CANDS.forEach((c,i)=>{ if(finalKeep.has(i)) kSum+=probs[i]; });
+  const finalP=CANDS.map((c,i)=> finalKeep.has(i)? probs[i]/kSum : 0);
+  return {finalP, kept:finalKeep};
+}
+function renderBars(){
+  const {finalP,kept}=computeDist();
+  const rows=CANDS.map((c,i)=>({...c,p:finalP[i],kept:kept.has(i)}))
+    .sort((a,b)=> (b.kept-a.kept) || (b.p-a.p));
+  const maxP=Math.max(...rows.map(r=>r.p),0.001);
+  barsEl.innerHTML=rows.map(r=>`
+    <div class="bar-row ${r.kept?'':'muted'}">
+      <div class="lbl">${r.kept?'':'⊘ '}${r.t}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${r.kept?(r.p/maxP*100):0}%"></div></div>
+      <div class="pct">${r.kept?(r.p*100).toFixed(1)+'%':'—'}</div>
+    </div>`).join("");
+}
+function sampleToken(){
+  const {finalP,kept}=computeDist();
+  const r=Math.random(); let acc=0, chosen=null;
+  for(let i=0;i<CANDS.length;i++){ acc+=finalP[i]; if(r<=acc){chosen=CANDS[i].t;break;} }
+  if(!chosen){ chosen=CANDS[[...kept][0]].t; }
+  return chosen;
+}
+function syncLabels(){
+  tempv.textContent=parseFloat(tempEl.value).toFixed(2);
+  topkv.textContent=topkEl.value;
+  toppv.textContent=parseFloat(toppEl.value).toFixed(2);
+}
+[tempEl,topkEl,toppEl].forEach(el=>el.addEventListener("input",()=>{syncLabels();renderBars();}));
+genBtn.addEventListener("click",()=>{
+  const tok=sampleToken();
+  genOut.innerHTML=`drew → <b>"${tok}"</b>`;
+  ticker.innerHTML=`<span class="seed">The capital of France is</span> <span class="new">${tok}</span>`;
+});
+resetBtn.addEventListener("click",()=>{
+  tempEl.value=0.8; topkEl.value=10; toppEl.value=1.0; syncLabels(); renderBars();
+  genOut.textContent="Sampled token appears here.";
+  ticker.innerHTML='<span class="seed">The capital of France is</span>';
+});
+syncLabels();
+renderBars();
+</script>
+</body>
+</html>
